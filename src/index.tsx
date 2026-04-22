@@ -19,4 +19,13 @@ if (!config.apiKey) {
   process.exit(1);
 }
 
-render(<App initialPrompt={initialPrompt} model={config.model} apiKey={config.apiKey} baseURL={config.baseURL} maxTokens={config.maxTokens} />);
+render(
+  <App
+    initialPrompt={initialPrompt}
+    model={config.model}
+    apiKey={config.apiKey}
+    baseURL={config.baseURL}
+    maxTokens={config.maxTokens}
+    provider={config.provider}
+  />
+);

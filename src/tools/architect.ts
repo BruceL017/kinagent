@@ -37,14 +37,14 @@ The architect only has read-only file exploration tools.`,
     } catch {
       return { toolCallId: '', name: 'Architect', content: 'Error: No model configured. Set LLM_MODEL environment variable or config.', isError: true };
     }
-    const { apiKey, baseURL, model } = modelConfig;
+    const { apiKey, baseURL, model, provider } = modelConfig;
 
     if (!apiKey) {
       return { toolCallId: '', name: 'Architect', content: 'Error: No API key configured', isError: true };
     }
 
     const explorationTools = ALL_TOOLS.filter(t => EXPLORATION_TOOLS.includes(t.name));
-    const llm = new LLMClient({ apiKey, model, baseURL });
+    const llm = new LLMClient({ apiKey, model, baseURL, provider });
 
     const fullPrompt = contextStr ? `<context>${contextStr}</context>\n\n${prompt}` : prompt;
 

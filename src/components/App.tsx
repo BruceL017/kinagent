@@ -29,9 +29,10 @@ interface AppProps {
   apiKey: string;
   baseURL?: string;
   maxTokens?: number;
+  provider?: 'openai-compatible' | 'anthropic-chat';
 }
 
-export default function App({ initialPrompt, model, apiKey, baseURL, maxTokens }: AppProps) {
+export default function App({ initialPrompt, model, apiKey, baseURL, maxTokens, provider }: AppProps) {
   const { exit } = useApp();
   const [messages, setMessages] = useState<Message[]>([]);
   const [status, setStatus] = useState('');
@@ -83,7 +84,7 @@ Avoid introductions, conclusions, and explanations. One word answers are best wh
 ${skillRegistry.formatSystemPrompt()}`;
 
   const agent = new Agent({
-    llm: { apiKey, model, baseURL, maxTokens },
+    llm: { apiKey, model, baseURL, maxTokens, provider },
     systemPrompt,
     session,
   });
