@@ -31,7 +31,7 @@ export const AgentTool: ToolDefinition = {
     } catch {
       return { toolCallId: '', name: 'Agent', content: 'Error: No model configured. Set LLM_MODEL environment variable or config.', isError: true };
     }
-    const { apiKey, baseURL, model } = modelConfig;
+    const { apiKey, baseURL, model, provider } = modelConfig;
 
     if (!apiKey) {
       return { toolCallId: '', name: 'Agent', content: 'Error: No API key configured for sub-agent', isError: true };
@@ -42,7 +42,7 @@ export const AgentTool: ToolDefinition = {
       ['Bash', 'LS', 'FileRead', 'Glob', 'Grep', 'Think'].includes(t.name)
     );
 
-    const llm = new LLMClient({ apiKey, model, baseURL });
+    const llm = new LLMClient({ apiKey, model, baseURL, provider });
     const session = createSession('Sub-agent: ' + prompt.slice(0, 40));
     new PermissionManager(session); // preload permissions
     const systemPrompt = `You are a research agent. Your task is to explore the codebase and gather information.

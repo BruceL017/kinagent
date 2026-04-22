@@ -1,8 +1,8 @@
 # kinagent
 
-A production-grade CLI AI agent that helps with software engineering tasks. Compatible with any OpenAI-compatible LLM API.
+A production-grade CLI AI agent that helps with software engineering tasks. Compatible with OpenAI-compatible APIs and Anthropic chat API.
 
-一款生产级 CLI AI Agent，帮助完成软件工程任务。兼容任何 OpenAI-compatible 的大模型 API。
+一款生产级 CLI AI Agent，帮助完成软件工程任务。兼容 OpenAI-compatible 与 Anthropic chat API。
 
 ---
 
@@ -46,9 +46,19 @@ bun install
 ### Quick Start (Environment Variables) | 快速启动（环境变量）
 
 ```bash
+# Default provider: OpenAI-compatible
 export LLM_MODEL="gpt-4o"
 export LLM_API_KEY="sk-..."
 # export LLM_BASE_URL="https://..."  # Optional | 可选：自定义 API 端点
+bun run start
+```
+
+```bash
+# Anthropic native chat API
+export LLM_PROVIDER="anthropic-chat"
+export LLM_MODEL="claude-3-5-sonnet-latest"
+export ANTHROPIC_API_KEY="sk-ant-..."
+# export ANTHROPIC_BASE_URL="https://api.anthropic.com" # Optional
 bun run start
 ```
 
@@ -66,7 +76,8 @@ echo '{"model": "claude-3-5-sonnet-latest"}' > ~/.kinagent/config.json
 
 ### Supported Models | 支持的模型
 
-Any OpenAI-compatible model works. 任意 OpenAI-compatible 模型均可使用。
+OpenAI-compatible models work by default. You can also use Anthropic native chat API by setting `LLM_PROVIDER=anthropic-chat`.
+默认支持任意 OpenAI-compatible 模型；设置 `LLM_PROVIDER=anthropic-chat` 可切换到 Anthropic 原生 chat API。
 
 | Provider | 提供商 | Model | 模型 | Base URL (if needed) |
 |----------|--------|-------|------|---------------------|
@@ -156,13 +167,18 @@ kinagent/
 | Variable | 变量 | Description | 说明 | Required | 必需 |
 |----------|------|-------------|------|----------|------|
 | `LLM_MODEL` | | Model name | 模型名称 | **Yes** | **是** |
-| `LLM_API_KEY` | | API key | API 密钥 | **Yes** | **是** |
+| `LLM_PROVIDER` | | `openai-compatible` (default) or `anthropic-chat` | 提供商模式 | No | 否 |
+| `LLM_API_KEY` | | API key for OpenAI-compatible mode | OpenAI-compatible 模式 API 密钥 | No* | 否* |
 | `LLM_BASE_URL` | | Custom API endpoint | 自定义 API 端点 | No | 否 |
+| `ANTHROPIC_API_KEY` | | API key for Anthropic chat mode | Anthropic chat 模式 API 密钥 | No* | 否* |
+| `ANTHROPIC_BASE_URL` | | Anthropic API root URL | Anthropic API 根地址 | No | 否 |
 | `LLM_MAX_TOKENS` | | Max completion tokens | 最大输出 Token | No | 否 |
 | `LLM_COST_INPUT` | | Custom input cost per 1M tokens | 自定义输入费率（每 1M） | No | 否 |
 | `LLM_COST_OUTPUT` | | Custom output cost per 1M tokens | 自定义输出费率（每 1M） | No | 否 |
 | `KINAGENT_DB` | | Custom SQLite DB path | 自定义 SQLite 路径 | No | 否 |
 | `DEBUG` / `SKILLS_AGENT_DEBUG` | | Enable debug logging | 开启调试日志 | No | 否 |
+
+\* `LLM_PROVIDER=openai-compatible` 时需要 `LLM_API_KEY`（或 `OPENAI_API_KEY`）；`LLM_PROVIDER=anthropic-chat` 时需要 `ANTHROPIC_API_KEY`（也兼容 `LLM_API_KEY`）。
 
 > Note | 说明: Automatic repository context injection (git status/README/env) is disabled by default for safety.  
 > 出于安全考虑，默认不自动注入仓库上下文（git/README/环境信息）。可通过 `/config autoContextEnabled true` 显式开启。
