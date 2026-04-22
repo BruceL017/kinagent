@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'fs';
-import { resolve } from 'path';
 import type { ToolDefinition } from './types.ts';
 import type { ToolResult } from '../types.ts';
+import { resolvePathInWorkspace } from '../utils/workspace-path.ts';
 
 export const NotebookReadTool: ToolDefinition = {
   name: 'NotebookRead',
@@ -15,7 +15,12 @@ export const NotebookReadTool: ToolDefinition = {
     required: ['notebook_path'],
   },
   async call(input, ctx): Promise<ToolResult> {
-    const path = resolve(ctx.cwd, String(input.notebook_path || ''));
+    let path: string;
+    try {
+      path = resolvePathInWorkspace(ctx.cwd, String(input.notebook_path || ''));
+    } catch (err: any) {
+      return { toolCallId: '', name: 'NotebookRead', content: `Error: ${err.message}`, isError: true };
+    }
     if (!existsSync(path)) {
       return { toolCallId: '', name: 'NotebookRead', content: `Error: Notebook not found: ${path}`, isError: true };
     }
@@ -57,7 +62,12 @@ export const NotebookEditTool: ToolDefinition = {
     required: ['notebook_path', 'cell_number', 'new_source'],
   },
   async call(input, ctx): Promise<ToolResult> {
-    const path = resolve(ctx.cwd, String(input.notebook_path || ''));
+    let path: string;
+    try {
+      path = resolvePathInWorkspace(ctx.cwd, String(input.notebook_path || ''));
+    } catch (err: any) {
+      return { toolCallId: '', name: 'NotebookEdit', content: `Error: ${err.message}`, isError: true };
+    }
     const cellNumber = Number(input.cell_number || 0);
     const newSource = String(input.new_source || '');
     const cellType = String(input.cell_type || 'code') as 'code' | 'markdown';

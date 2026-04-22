@@ -1,7 +1,6 @@
 import { Box, useApp, useInput } from 'ink';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { readFileSync, existsSync } from 'fs';
-import { resolve } from 'path';
 import Header from './Header.tsx';
 import Chat from './Chat.tsx';
 import InputBox from './InputBox.tsx';
@@ -20,6 +19,7 @@ import { getConfigValue, setConfigValue, getGlobalConfig, saveGlobalConfig } fro
 import { listMCPServers, addMcpServer, removeMcpServer, clearMCPCache } from '../mcp/client.ts';
 import { PersistentShell } from '../shell/persistent.ts';
 import { setTheme, getTheme } from '../theme.ts';
+import { resolvePathInWorkspace } from '../utils/workspace-path.ts';
 import type { Message, ToolCall } from '../types.ts';
 import type { AgentEvent } from '../agent.ts';
 
@@ -219,7 +219,7 @@ ${skillRegistry.formatSystemPrompt()}`;
     try {
       const filePath = String(args.file_path || '');
       if (!filePath) return undefined;
-      const fullPath = resolve(process.cwd(), filePath);
+      const fullPath = resolvePathInWorkspace(process.cwd(), filePath);
       const oldContent = existsSync(fullPath) ? readFileSync(fullPath, 'utf-8') : '';
 
       let newContent = oldContent;
