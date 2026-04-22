@@ -1,9 +1,10 @@
 import { readdirSync, statSync, readFileSync } from 'fs';
 import { resolve, relative } from 'path';
-import { execSync } from 'child_process';
+import { spawnSync } from 'child_process';
 import type { ToolDefinition } from './types.ts';
 import type { ToolResult } from '../types.ts';
 import { commandExists } from '../utils/command-exists.ts';
+import { resolvePathInWorkspace } from '../utils/workspace-path.ts';
 
 // ---------------------------------------------------------------------------
 // GlobTool
@@ -23,7 +24,12 @@ export const GlobTool: ToolDefinition = {
   },
   async call(input, ctx): Promise<ToolResult> {
     const pattern = String(input.pattern || '');
-    const searchPath = resolve(ctx.cwd, String(input.path || '.'));
+    let searchPath: string;
+    try {
+      searchPath = resolvePathInWorkspace(ctx.cwd, String(input.path || '.'));
+    } catch (err: any) {
+      return { toolCallId: '', name: 'Glob', content: `Error: ${err.message}`, isError: true };
+    }
 
     try {
       let matches: string[];
@@ -52,21 +58,31 @@ export const GlobTool: ToolDefinition = {
 };
 
 function globWithFd(pattern: string, searchPath: string): string[] {
-  const globFlag = isRegexPattern(pattern) ? '' : '--glob';
-  const searchPattern = isRegexPattern(pattern) ? pattern : pattern;
-  const cmd = globFlag
-    ? `cd "${searchPath}" && fd --type f --glob "${escapeShell(searchPattern)}" . 2>/dev/null`
-    : `cd "${searchPath}" && fd --type f "${escapeShell(searchPattern)}" . 2>/dev/null`;
+  const args = ['--type', 'f'];
+  if (!isRegexPattern(pattern)) {
+    args.push('--glob', pattern, '.');
+  } else {
+    args.push(pattern, '.');
+  }
 
-  const output = execSync(cmd, { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 }).trim();
+  const result = runCommand('fd', args, searchPath);
+  if (result.status !== 0 && result.status !== 1) {
+    throw new Error(result.stderr?.trim() || `fd exited with status ${result.status ?? 'unknown'}`);
+  }
+
+  const output = result.stdout.trim();
   if (!output) return [];
 
   return output.split('\n').filter(Boolean).map(p => relative(searchPath, resolve(searchPath, p)));
 }
 
 function globWithFind(pattern: string, searchPath: string): string[] {
-  const cmd = `find "${searchPath}" -type f 2>/dev/null`;
-  const output = execSync(cmd, { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 }).trim();
+  const result = runCommand('find', [searchPath, '-type', 'f']);
+  if (result.status !== 0 && !result.stdout.trim()) {
+    throw new Error(result.stderr?.trim() || `find exited with status ${result.status ?? 'unknown'}`);
+  }
+
+  const output = result.stdout.trim();
   if (!output) return [];
 
   return output
@@ -116,7 +132,12 @@ export const GrepTool: ToolDefinition = {
   },
   async call(input, ctx): Promise<ToolResult> {
     const pattern = String(input.pattern || '');
-    const searchPath = resolve(ctx.cwd, String(input.path || '.'));
+    let searchPath: string;
+    try {
+      searchPath = resolvePathInWorkspace(ctx.cwd, String(input.path || '.'));
+    } catch (err: any) {
+      return { toolCallId: '', name: 'Grep', content: `Error: ${err.message}`, isError: true };
+    }
     const include = String(input.include || '*');
 
     try {
@@ -151,14 +172,16 @@ function grepWithRg(pattern: string, searchPath: string, include: string): strin
   const matches: string[] = [];
   const maxCount = 100;
 
-  // Build rg command
-  let cmd = `rg --json -n --max-count ${maxCount} -i`;
-  if (include !== '*') {
-    cmd += ` -g "${escapeShell(include)}"`;
-  }
-  cmd += ` "${escapeShell(pattern)}" "${searchPath}" 2>/dev/null`;
+  const args = ['--json', '-n', '--max-count', String(maxCount), '-i'];
+  if (include !== '*') args.push('-g', include);
+  args.push(pattern, searchPath);
 
-  const output = execSync(cmd, { encoding: 'utf-8', maxBuffer: 50 * 1024 * 1024 }).trim();
+  const result = runCommand('rg', args);
+  if (result.status !== 0 && result.status !== 1) {
+    throw new Error(result.stderr?.trim() || `rg exited with status ${result.status ?? 'unknown'}`);
+  }
+
+  const output = result.stdout.trim();
   if (!output) return [];
 
   for (const line of output.split('\n')) {
@@ -252,7 +275,12 @@ export const LSTool: ToolDefinition = {
     required: [],
   },
   async call(input, ctx): Promise<ToolResult> {
-    const dirPath = resolve(ctx.cwd, String(input.path || '.'));
+    let dirPath: string;
+    try {
+      dirPath = resolvePathInWorkspace(ctx.cwd, String(input.path || '.'));
+    } catch (err: any) {
+      return { toolCallId: '', name: 'LS', content: `Error: ${err.message}`, isError: true };
+    }
 
     try {
       const stat = statSync(dirPath);
@@ -291,10 +319,6 @@ export const LSTool: ToolDefinition = {
 // Utilities
 // ---------------------------------------------------------------------------
 
-function escapeShell(str: string): string {
-  return str.replace(/"/g, '\\"');
-}
-
 function isRegexPattern(pattern: string): boolean {
   // Simple heuristic: if it contains regex metacharacters not used in globs
   return /[\^$+|()]/.test(pattern);
@@ -316,4 +340,18 @@ function matchGlob(filename: string, pattern: string): boolean {
   }
   if (parts[parts.length - 1] !== '' && pos !== filename.length) return false;
   return true;
+}
+
+function runCommand(command: string, args: string[], cwd?: string) {
+  const result = spawnSync(command, args, {
+    cwd,
+    encoding: 'utf-8',
+    maxBuffer: 50 * 1024 * 1024,
+  });
+
+  if (result.error) {
+    throw result.error;
+  }
+
+  return result;
 }

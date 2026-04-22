@@ -61,6 +61,7 @@ echo '{"model": "claude-3-5-sonnet-latest"}' > ~/.kinagent/config.json
 
 # Or use the agent's built-in command after starting | 或在启动后用内置命令：
 # /config model gpt-4o
+# /config autoContextEnabled true   # Optional | 可选：开启自动上下文注入
 ```
 
 ### Supported Models | 支持的模型
@@ -162,6 +163,9 @@ kinagent/
 | `LLM_COST_OUTPUT` | | Custom output cost per 1M tokens | 自定义输出费率（每 1M） | No | 否 |
 | `KINAGENT_DB` | | Custom SQLite DB path | 自定义 SQLite 路径 | No | 否 |
 | `DEBUG` / `SKILLS_AGENT_DEBUG` | | Enable debug logging | 开启调试日志 | No | 否 |
+
+> Note | 说明: Automatic repository context injection (git status/README/env) is disabled by default for safety.  
+> 出于安全考虑，默认不自动注入仓库上下文（git/README/环境信息）。可通过 `/config autoContextEnabled true` 显式开启。
 
 ---
 

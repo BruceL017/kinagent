@@ -31,6 +31,7 @@ const GlobalConfigSchema = z.object({
   contextWindowSize: z.number().min(1000).optional(),
   contextCompactThreshold: z.number().min(1000).optional(),
   contextWarningThreshold: z.number().min(1000).optional(),
+  autoContextEnabled: z.boolean().optional(),
   mcpServers: z.record(z.string(), McpServerConfigSchema).optional(),
   costRates: z.record(z.string(), CostRateSchema).optional(),
 }).catchall(z.unknown());
@@ -42,6 +43,7 @@ const ProjectConfigSchema = z.object({
   lastCost: z.number().optional(),
   lastDuration: z.number().optional(),
   lastSessionId: z.string().optional(),
+  autoContextEnabled: z.boolean().optional(),
   mcpServers: z.record(z.string(), McpServerConfigSchema).optional(),
 }).catchall(z.unknown());
 

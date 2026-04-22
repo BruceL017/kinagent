@@ -2,16 +2,7 @@
 import { PersistentShell } from '../shell/persistent.ts';
 import type { ToolDefinition } from './types.ts';
 import type { ToolResult } from '../types.ts';
-
-const SAFE_COMMANDS = new Set([
-  'git status', 'git diff', 'git log', 'git branch', 'git show', 'git remote',
-  'pwd', 'ls', 'tree', 'date', 'which', 'whoami', 'uname', 'echo',
-  'cat', 'head', 'tail', 'wc', 'find', 'grep', 'rg', 'fd',
-  'tsc', 'node', 'python', 'python3',
-  'npm run', 'npm test', 'npm lint', 'npm build', 'npm start',
-  'yarn', 'pnpm', 'bun', 'go test', 'cargo test', 'cargo build',
-  'make', 'cmake', 'gradle', 'mvn',
-]);
+import { isSafeCommand } from '../utils/safe-command.ts';
 
 export const BashTool: ToolDefinition = {
   name: 'Bash',
@@ -68,14 +59,4 @@ export const BashTool: ToolDefinition = {
   },
 };
 
-export function isSafeCommand(command: string): boolean {
-  const trimmed = command.trim();
-  for (const safe of SAFE_COMMANDS) {
-    if (trimmed.startsWith(safe)) return true;
-  }
-  const dangerous = ['rm -rf /', 'mkfs', 'dd if=', '> /dev/', 'curl | sh', 'wget | sh', ':(){ :|:& };:'];
-  for (const d of dangerous) {
-    if (trimmed.includes(d)) return false;
-  }
-  return false;
-}
+export { isSafeCommand };

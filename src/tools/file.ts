@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'fs';
-import { resolve, dirname } from 'path';
+import { dirname } from 'path';
 import type { ToolDefinition } from './types.ts';
 import type { ToolResult } from '../types.ts';
+import { resolvePathInWorkspace } from '../utils/workspace-path.ts';
 
 export const FileReadTool: ToolDefinition = {
   name: 'FileRead',
@@ -20,8 +21,13 @@ export const FileReadTool: ToolDefinition = {
     const filePath = String(input.file_path || '');
     const offset = Math.max(1, Number(input.offset || 1));
     const limit = Math.max(1, Number(input.limit || 100));
-    
-    const fullPath = resolve(ctx.cwd, filePath);
+
+    let fullPath: string;
+    try {
+      fullPath = resolvePathInWorkspace(ctx.cwd, filePath);
+    } catch (err: any) {
+      return { toolCallId: '', name: 'FileRead', content: `Error: ${err.message}`, isError: true };
+    }
     
     if (!existsSync(fullPath)) {
       return { toolCallId: '', name: 'FileRead', content: `Error: File not found: ${filePath}`, isError: true };
@@ -64,8 +70,13 @@ export const FileWriteTool: ToolDefinition = {
   async call(input, ctx): Promise<ToolResult> {
     const filePath = String(input.file_path || '');
     const content = String(input.content || '');
-    
-    const fullPath = resolve(ctx.cwd, filePath);
+
+    let fullPath: string;
+    try {
+      fullPath = resolvePathInWorkspace(ctx.cwd, filePath);
+    } catch (err: any) {
+      return { toolCallId: '', name: 'FileWrite', content: `Error: ${err.message}`, isError: true };
+    }
     
     try {
       mkdirSync(dirname(fullPath), { recursive: true });
@@ -101,8 +112,13 @@ export const FileEditTool: ToolDefinition = {
     const filePath = String(input.file_path || '');
     const oldStr = String(input.old_string || '');
     const newStr = String(input.new_string || '');
-    
-    const fullPath = resolve(ctx.cwd, filePath);
+
+    let fullPath: string;
+    try {
+      fullPath = resolvePathInWorkspace(ctx.cwd, filePath);
+    } catch (err: any) {
+      return { toolCallId: '', name: 'FileEdit', content: `Error: ${err.message}`, isError: true };
+    }
     
     if (!existsSync(fullPath)) {
       return { toolCallId: '', name: 'FileEdit', content: `Error: File not found: ${filePath}`, isError: true };

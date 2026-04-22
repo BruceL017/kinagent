@@ -61,11 +61,15 @@ export class Agent {
     const tools = ALL_TOOLS;
     const ctx = { cwd: process.cwd(), allowedTools: new Set<string>() };
 
-    // Gather context on first message
-    const contextData = await getContext(this.llm['model']);
-    const fullSystemPrompt = this.systemPrompt + '\n\n' + Object.entries(contextData)
+    // Auto context is opt-in because it may include sensitive project metadata.
+    const autoContextEnabled = getConfigValue('autoContextEnabled', false) as boolean;
+    const contextData = autoContextEnabled ? await getContext(this.llm['model']) : {};
+    const contextBlock = Object.entries(contextData)
       .map(([k, v]) => `<${k}>\n${v}\n</${k}>`)
       .join('\n\n');
+    const fullSystemPrompt = contextBlock
+      ? `${this.systemPrompt}\n\n${contextBlock}`
+      : this.systemPrompt;
 
     for (let i = 0; i < this.maxIterations; i++) {
       logger.debug(`Iteration ${i + 1}/${this.maxIterations}`, { sessionId: this.session.id });
